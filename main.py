@@ -23,7 +23,7 @@ class Name(Field):
 class Birthday(Field):
     def __init__(self, value):
         try:
-            super().__init__(datetime.strptime(value, "%d.%m.%Y").date())
+            super().__init__(value)
         except ValueError:
             raise ValueError("Invalid date format. Use DD.MM.YYYY")
 
@@ -57,6 +57,8 @@ class Record:
     def edit_phone(self,old_number,new_number):
         if not self.find_phone(old_number):
             raise ValueError("phone not found")
+        if not new_number.isdigit() or len(new_number) != 10:
+            raise ValueError("Number must have 10 digits")
         else:
             self.remove_phone(old_number)
             self.add_phone(new_number)
@@ -73,20 +75,6 @@ class Record:
          #magic func(for controlling its behavior on lower level)
     
 # contacts_string += f"{Fore.BLUE}{name}{Fore.BLACK}: {Fore.YELLOW}{phone}\n{Fore.GREEN}Birthday:{birthday}"
-
-
-def adjust_for_weekend(birthday):
-    if birthday.weekday() >= 5:
-        return find_next_weekday(birthday, 0)
-
-    return birthday
-def find_next_weekday(start_date, weekday):
-    days_ahead = weekday - start_date.weekday()
-
-    if days_ahead <= 0:
-        days_ahead += 7
-
-    return start_date + timedelta(days=days_ahead)
 
 class AddressBook(UserDict):
     def __init__(self):
@@ -110,7 +98,7 @@ class AddressBook(UserDict):
             if not record.birthday:
                 continue
 
-            birthday = record.birthday.value
+            birthday = datetime.strptime(record.birthday.value,"%d.%m.%Y").date()
 
             try:
                 birthday_this_year = birthday.replace(year=today.year)
@@ -139,19 +127,32 @@ class AddressBook(UserDict):
         #magic func(for controlling its behavior on lower level)
 
 
+def adjust_for_weekend(birthday):
+    if birthday.weekday() >= 5:
+        return find_next_weekday(birthday, 0)
 
+    return birthday
 
+def find_next_weekday(start_date, weekday):
+    days_ahead = weekday - start_date.weekday()
+
+    if days_ahead <= 0:
+        days_ahead += 7
+
+    return start_date + timedelta(days=days_ahead)
 
 def input_error(func):
     def inner(*args, **kwargs):
         try:
             return func(*args, **kwargs)
         except ValueError:
-            return "provide name and phone please"
+            return "name,phone number or birthday have bad value"
         except KeyError:
-            return "key error"
+            return "this key doesnt exist in the object"
         except IndexError:
-            return "index error"
+            return "wrong positions of arguments"
+        except AttributeError:
+            return "couldnt find such name"
     return inner
 
 def show_all(book):
@@ -160,9 +161,13 @@ def show_all(book):
 @input_error
 def add_contact(args,book):
     name,phone=args
-    record = Record(name)
-    record.add_phone(phone)
-    book.add_record(record)
+    record = book.find(name)
+    if record:
+        record.add_phone(phone)
+    else:
+        record = Record(name)
+        record.add_phone(phone)
+        book.add_record(record)
     return "contact added"
 
 @input_error
@@ -176,7 +181,7 @@ def change_contact(args,book):
 
 @input_error
 def show_phone(args,book):
-    name=args[0]
+    name=args[4]
     record = book.find(name)
 
     if not record:
@@ -188,14 +193,20 @@ def show_phone(args,book):
 def add_birthday(args, book):
     name,birthday = args
     record = book.find(name)
-    record.add_birthday(birthday)
-    return "birthday added"
+    if not record:
+        return "no such contact"
+    else:
+        record.add_birthday(birthday)
+        return "birthday added"
 
 @input_error
 def show_birthday(args, book):
     name=args[0]
     record = book.find(name)
-    return record.birthday
+    if not record:
+        return "no such contact"
+    else:
+        return record.birthday
 
 @input_error
 def birthdays(book):
@@ -250,4 +261,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
