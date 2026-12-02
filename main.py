@@ -22,10 +22,11 @@ class Name(Field):
         
 class Birthday(Field):
     def __init__(self, value):
+        super().__init__(value)
         try:
-            super().__init__(value)
+            datetime.strptime(value, "%d.%m.%Y")
         except ValueError:
-            raise ValueError("Invalid date format. Use DD.MM.YYYY")
+            raise ValueError("Invalid date. Use DD.MM.YYYY")
 
 class Phone(Field):
     def __init__(self, value):
@@ -57,8 +58,6 @@ class Record:
     def edit_phone(self,old_number,new_number):
         if not self.find_phone(old_number):
             raise ValueError("phone not found")
-        if not new_number.isdigit() or len(new_number) != 10:
-            raise ValueError("Number must have 10 digits")
         else:
             self.remove_phone(old_number)
             self.add_phone(new_number)
@@ -145,8 +144,8 @@ def input_error(func):
     def inner(*args, **kwargs):
         try:
             return func(*args, **kwargs)
-        except ValueError:
-            return "name,phone number or birthday have bad value"
+        except ValueError as e:
+            return e
         except KeyError:
             return "this key doesnt exist in the object"
         except IndexError:
@@ -181,32 +180,22 @@ def change_contact(args,book):
 
 @input_error
 def show_phone(args,book):
-    name=args[4]
+    name=args[0]
     record = book.find(name)
-
-    if not record:
-        return "Contact not found"
-    
     return ", ".join(str(phone) for phone in record.phones)
 
 @input_error
 def add_birthday(args, book):
     name,birthday = args
     record = book.find(name)
-    if not record:
-        return "no such contact"
-    else:
-        record.add_birthday(birthday)
-        return "birthday added"
+    record.add_birthday(birthday)
+    return "birthday added"
 
 @input_error
 def show_birthday(args, book):
     name=args[0]
     record = book.find(name)
-    if not record:
-        return "no such contact"
-    else:
-        return record.birthday
+    return record.birthday
 
 @input_error
 def birthdays(book):
