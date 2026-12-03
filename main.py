@@ -56,11 +56,12 @@ class Record:
             self.phones.remove(phone)
 
     def edit_phone(self,old_number,new_number):
-        if not self.find_phone(old_number):
+        phone = self.find_phone(old_number)
+        if not phone:
             raise ValueError("phone not found")
         else:
-            self.remove_phone(old_number)
-            self.add_phone(new_number)
+            new_phone = Phone(new_number)
+            self.phones[self.phones.index(phone)] = new_phone
                 
 
     def find_phone(self,number):
